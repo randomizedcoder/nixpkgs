@@ -1,0 +1,30 @@
+manual: do not install libc from subdir_install
+
+subdir_install in manual depends on install.  Makerules adds libc.so.6,
+libc.a, libc_nonshared.a and the libc.so linker script to install, so the
+manual sub-make installs them a second time, while the top-level make
+installs them too.  With "make -j install" both can write libc.so.6.new,
+and the second one fails after the first one renames it:
+
+  install: cannot change permissions of '.../lib/libc.so.6.new':
+  No such file or directory
+
+--- a/manual/Makefile
++++ b/manual/Makefile
+@@ -182,13 +182,13 @@
+ 
+ include ../Rules
+ 
+-.PHONY: install subdir_install install-data
+-install-data subdir_install: install
++.PHONY: install subdir_install install-data install-manual
++install install-data subdir_install: install-manual
+ # Generated files requiring python: libm-err.texi
+ # Generated files requiring perl: summary.texi
+ ifneq ($(PERL),no)
+ ifneq ($(strip $(MAKEINFO)),:)
+-install: $(inst_infodir)/libc.info
++install-manual: $(inst_infodir)/libc.info
+ 	@if $(SHELL) -c '$(INSTALL_INFO) --version' >/dev/null 2>&1; then \
+ 	 test -f $(inst_infodir)/dir || $(INSTALL_DATA) dir $(inst_infodir);\
+ 	 $(INSTALL_INFO) --info-dir=$(inst_infodir) $(inst_infodir)/libc.info;\
